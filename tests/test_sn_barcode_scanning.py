@@ -415,6 +415,15 @@ class SnBarcodeSelectionTest(unittest.TestCase):
             sn_barcode.extract_sn_from_payload("SN: 2150087147LDS4024590"),
             "2150087147LDS4024590",
         )
+        # 2026-11 AP162E relabel (SN moved under Model): LDS + letter + 6 digits.
+        self.assertEqual(
+            sn_barcode.extract_sn_from_payload("2150087289LDSB800183"),
+            "2150087289LDSB800183",
+        )
+        self.assertEqual(
+            sn_barcode.extract_sn_from_payload("S2150087289LDSB800164"),
+            "2150087289LDSB800164",
+        )
 
     def test_s110_4p1t_bu_v2_es_payload_with_980_part_no_prefix_is_extracted(self):
         # S110-4P1T-BU-V2 (Part No. 98013170) prints SN = "21" + PartNo + digit + ES + 7 digits.
@@ -541,6 +550,10 @@ class SnBarcodeSelectionTest(unittest.TestCase):
         self.assertEqual(
             scan2.extract_sn_from_text("SN: 2150087147LDS4024590"),
             "2150087147LDS4024590",
+        )
+        self.assertEqual(
+            scan2.extract_sn_from_text("S/N: 2150087289LDSB800164 Y"),
+            "2150087289LDSB800164",
         )
         self.assertEqual(
             scan2.extract_sn_from_text("S/N:21500872884ERB011934 966515"),
