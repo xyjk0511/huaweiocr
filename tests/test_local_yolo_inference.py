@@ -401,7 +401,7 @@ class LocalYoloInferenceTests(unittest.TestCase):
             {"predictions": [{"class": "label", "image_path": "image.jpg"}]},
         )
 
-    def test_local_yolo_client_uses_025_default_conf_for_stage1_label_onnx_model(self):
+    def test_local_yolo_client_uses_020_default_conf_for_stage1_label_onnx_model(self):
         class FakeDetector:
             def __init__(self, spec, **kwargs):
                 self.spec = spec
@@ -419,7 +419,7 @@ class LocalYoloInferenceTests(unittest.TestCase):
 
         client.infer("image.jpg", model_id="huawei-2ha7t/7")
         detector = client.detectors["huawei-2ha7t/7"]
-        self.assertAlmostEqual(detector.kwargs["conf_threshold"], 0.25)
+        self.assertAlmostEqual(detector.kwargs["conf_threshold"], 0.20)
 
     def test_local_yolo_client_uses_035_default_conf_for_stage1_label_pt_model(self):
         class FakeDetector:

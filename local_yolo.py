@@ -502,7 +502,7 @@ class LocalYoloClient:
             spec = self.model_specs.get(model_id)
             default_label_conf = "0.35"
             if spec and str(spec.path or "").lower().endswith(".onnx"):
-                default_label_conf = "0.25"
+                default_label_conf = "0.20"
             return float(os.environ.get("LOCAL_YOLO_LABEL_CONF", default_label_conf))
         if model_id == "sn_model/9":
             return float(os.environ.get("LOCAL_YOLO_FIELD_CONF", "0.25"))
