@@ -35,7 +35,10 @@ if str(REPO_ROOT) not in sys.path:
 DEFAULT_INPUT = "batch_runs/baseline_input"
 DEFAULT_OUT = "batch_runs/baseline_check_auto"
 DEFAULT_BASELINE = "validation/baseline/old_dist_run/model_sn_ocr.jsonl"
-DEFAULT_MAX_SOURCE_DRIFT = 5
+# 6 since 2026-11-26: the cheapest-first model source order (commit 544dc29)
+# moved one label's model from its model barcode to the label EAN lookup
+# (same value). Raise it only for a source change you have explained.
+DEFAULT_MAX_SOURCE_DRIFT = 6
 COMPARED_FIELDS = ("model", "sn")
 
 # Sources that come from an actual barcode decode with no OCR involvement.
