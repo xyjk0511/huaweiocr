@@ -67,3 +67,8 @@ class RecognitionMetricsTest(unittest.TestCase):
                 )
                 self.assertEqual(display_source("part_no_barcode", labels), labels["source_part_no"])
                 self.assertEqual(display_source("custom_source", labels), "custom_source")
+                self.assertEqual(display_source("part_no_ocr", labels), labels["source_part_no_ocr"])
+                self.assertEqual(display_source("part_no_ocr_model", labels), labels["source_part_no_ocr"])
+                self.assertEqual(
+                    display_source("part_no_ocr_no_match", labels), labels["source_part_no_no_match"]
+                )
