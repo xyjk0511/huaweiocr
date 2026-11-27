@@ -59,6 +59,7 @@ from huaweiocr.barcode.label_codes import read_label_codes
 from huaweiocr.barcode.sn import DecoderResult as _DecoderResult, SnBarcodeReport as _SnBarcodeReport
 from huaweiocr.core.part_no_products import (
     load_product_owners,
+    product_code_owner,
     product_part_no_conflict,
     record_part_no_products,
 )
@@ -1997,6 +1998,7 @@ def _apply_label_qr_first(
 def _cross_check_with_label_codes(
     keys, records, sn_results, sn_reports, part_no_by_key, part_no_src_by_key,
     ocr_jobs, product_conflicts, part_no_scan_miss_keys=None, workers=1, codes_by_key=None,
+    product_part_nos=None,
 ) -> list[tuple[str, str]]:
     """Cross-check SN/PartNo against the label's QR code and EAN/UPC codes.
 
@@ -2118,6 +2120,18 @@ def _cross_check_with_label_codes(
             for code in product_codes:
                 counts = owners.setdefault(code, {})
                 counts[part_no] = counts.get(part_no, 0) + 1
+    # Labels without a PartNo (e.g. reprinted AP labels: no PartNo barcode and
+    # no QR) note the PartNo their EAN/UPC names when trusted evidence points at
+    # one owner.  It is only a last resort for the model (applied when every
+    # other model source failed) and never feeds any learning.
+    if product_part_nos is not None:
+        for key, codes in codes_by_key.items():
+            if label_part_no(key):
+                continue
+            owner = product_code_owner(codes.label_product_codes(), owners)
+            if owner:
+                product_part_nos[key] = owner
+
     observations = []
     for key, codes in codes_by_key.items():
         part_no = label_part_no(key)
@@ -2912,11 +2926,13 @@ def main(out_dir=None, model_dir=None, sn_dir=None, out_jsonl=None, debug_log=No
 
     product_observations = []
     product_conflicts = {}
+    product_part_nos = {}
     if label_code_check_enabled():
         product_observations = _cross_check_with_label_codes(
             keys, records, sn_results, sn_reports, part_no_by_key, part_no_src_by_key,
             ocr_jobs, product_conflicts, part_no_scan_miss_keys, barcode_workers,
             codes_by_key=label_codes_by_key,
+            product_part_nos=product_part_nos,
         )
 
     if ocr_fallback and repair_ocr_check_enabled():
@@ -3263,6 +3279,16 @@ def main(out_dir=None, model_dir=None, sn_dir=None, out_jsonl=None, debug_log=No
                     model_code = part_model
                     model_raw = f"[PART_NO_HINT] {hint_part_no}"
                     model_src = "part_no_hint"
+
+            if not model_code and not part_no and key in product_part_nos:
+                ean_part_no = product_part_nos[key]
+                ean_model = get_part_no_model_map().get(ean_part_no, "")
+                if ean_model:
+                    model_code, model_raw, model_src = (
+                        ean_model, f"[PRODUCT_CODE] {ean_part_no}", "part_no_product_code",
+                    )
+                    part_no, part_no_src = ean_part_no, "product_code"
+                    append_debug(f"[MODEL][PRODUCT_CODE] {key} part_no={ean_part_no} model={ean_model}")
 
             if model_code:
                 normalized_model = normalize_model(model_code)

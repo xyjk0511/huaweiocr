@@ -125,6 +125,23 @@ class ProductPartNoTest(unittest.TestCase):
         self.assertEqual(conflict("50087288", ["6901443456956"],
                                   {"6901443456956": {"50087149": 3, "50087288": 2}}), "")
 
+    def test_owner_needs_repeated_dominant_agreeing_evidence(self):
+        owners = {
+            "6901443456970": {"50087289": 49, "50087288": 1},
+            "0886598343916": {"50087289": 50},
+            "6901443463527": {"50088092": 1},
+            "6901443400000": {"50087289": 4, "50087288": 2},
+            "6901443479078": {"98013170": 5},
+        }
+        self.assertEqual(products.product_code_owner(["6901443456970", "0886598343916"], owners), "50087289")
+        # One sighting is not enough; an unknown code is ignored.
+        self.assertEqual(products.product_code_owner(["6901443463527"], owners), "")
+        self.assertEqual(products.product_code_owner(["6901443456970", "6901443499999"], owners), "50087289")
+        # A close rival, or codes naming two PartNos, resolve nothing.
+        self.assertEqual(products.product_code_owner(["6901443400000"], owners), "")
+        self.assertEqual(products.product_code_owner(["6901443456970", "6901443479078"], owners), "")
+        self.assertEqual(products.product_code_owner([], owners), "")
+
     def test_unreadable_store_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as root:
             path = os.path.join(root, "products.json")
@@ -281,6 +298,29 @@ class PipelineLabelCodeCheckTest(unittest.TestCase):
             )
         self.assertEqual(conflicts, {"w1": "50087149", "w2": "50087149", "w3": "50087149"})
         self.assertEqual(observations, [("98013170", "6901443479078")] * 2)
+
+    def test_product_code_notes_owner_for_labels_without_part_no_only(self):
+        keys = ["no_part", "has_part", "unknown_code", "two_owners"]
+        records = {key: {"label_crop": f"{key}.png"} for key in keys}
+        product = {"no_part": ["6901443456970", "0886598343916"], "has_part": ["6901443456970"],
+                   "unknown_code": ["6901443400001"], "two_owners": ["6901443456970", "6901443479078"]}
+        part_no_by_key = {"has_part": "50087289"}
+        part_no_src_by_key = {"has_part": "part_no_ocr"}
+        miss = {"no_part", "unknown_code", "two_owners"}
+        owners = {"6901443456970": {"50087289": 49}, "0886598343916": {"50087289": 50},
+                  "6901443479078": {"98013170": 5}}
+        found = {}
+        with mock.patch.object(pipeline, "read_label_codes",
+                               lambda path, thorough=False: LabelCodes(products=product[path[:-4]])),                 mock.patch.object(pipeline, "load_product_owners", return_value=owners):
+            observations = pipeline._cross_check_with_label_codes(
+                keys, records, {}, {}, part_no_by_key, part_no_src_by_key, [], {}, miss,
+                product_part_nos=found,
+            )
+        self.assertEqual(found, {"no_part": "50087289"})
+        # Only a last-resort note: the label PartNo state and learning are untouched.
+        self.assertEqual(part_no_by_key, {"has_part": "50087289"})
+        self.assertEqual(miss, {"no_part", "unknown_code", "two_owners"})
+        self.assertEqual(observations, [])
 
     def test_qr_first_takes_sn_and_part_no_from_a_trusted_label_qr(self):
         qr = {

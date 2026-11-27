@@ -15,6 +15,7 @@ SOURCE_LABELS = {
         "source_part_no": "Part No模板",
         "source_part_no_no_match": "Part No未匹配",
         "source_part_no_ocr": "Part No文字识别",
+        "source_part_no_product_code": "EAN条码查表",
         "source_barcode_label_qr": "标签二维码",
         "source_barcode_qr_conflict": "条码与二维码不一致（需复核）",
         "source_part_no_product_conflict": "Part No与EAN不符（需复核）",
@@ -37,6 +38,7 @@ SOURCE_LABELS = {
         "source_part_no": "Part No mapping",
         "source_part_no_no_match": "Part No no match",
         "source_part_no_ocr": "Part No via OCR",
+        "source_part_no_product_code": "EAN lookup",
         "source_barcode_label_qr": "label QR code",
         "source_barcode_qr_conflict": "barcode/QR mismatch (review)",
         "source_part_no_product_conflict": "Part No/EAN mismatch (review)",
@@ -64,6 +66,7 @@ _SOURCE_KEYS = {
     # PartNo read by OCR and found in the map; only *_no_match means no model.
     "part_no_ocr": "source_part_no_ocr",
     "part_no_ocr_model": "source_part_no_ocr",
+    "part_no_product_code": "source_part_no_product_code",
     "barcode_label_qr": "source_barcode_label_qr",
     "barcode_qr_conflict": "source_barcode_qr_conflict",
     "part_no_product_conflict": "source_part_no_product_conflict",

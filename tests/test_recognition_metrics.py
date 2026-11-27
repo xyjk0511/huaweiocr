@@ -72,3 +72,6 @@ class RecognitionMetricsTest(unittest.TestCase):
                 self.assertEqual(
                     display_source("part_no_ocr_no_match", labels), labels["source_part_no_no_match"]
                 )
+                self.assertEqual(
+                    display_source("part_no_product_code", labels), labels["source_part_no_product_code"]
+                )

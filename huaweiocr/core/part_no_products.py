@@ -116,6 +116,29 @@ def product_part_no_conflict(
     return ""
 
 
+def product_code_owner(codes: Iterable[str], owners: dict) -> str:
+    """The one PartNo the label's product codes clearly belong to, else "".
+
+    A code resolves when its leading PartNo has been seen with it at least
+    ``_MIN_EVIDENCE`` times and at least ``_DOMINANCE`` times as often as any
+    other PartNo.  All resolving codes must name the same PartNo.
+    """
+    resolved = set()
+    for code in codes or ():
+        if not _valid_code(code):
+            continue
+        ranked = sorted((owners.get(code) or {}).items(), key=lambda kv: -kv[1])
+        if not ranked:
+            continue
+        best, count = ranked[0]
+        runner_up = ranked[1][1] if len(ranked) > 1 else 0
+        if count >= _MIN_EVIDENCE and count >= _DOMINANCE * runner_up and is_generic_part_no(best):
+            resolved.add(best)
+        else:
+            return ""
+    return resolved.pop() if len(resolved) == 1 else ""
+
+
 def record_part_no_products(observations: Iterable[tuple[str, str]]) -> int:
     """Persist (part_no, product code) pairs; returns how many were kept."""
     pairs = [
