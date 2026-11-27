@@ -299,27 +299,28 @@ class PipelineLabelCodeCheckTest(unittest.TestCase):
         self.assertEqual(conflicts, {"w1": "50087149", "w2": "50087149", "w3": "50087149"})
         self.assertEqual(observations, [("98013170", "6901443479078")] * 2)
 
-    def test_product_code_notes_owner_for_labels_without_part_no_only(self):
-        keys = ["no_part", "has_part", "unknown_code", "two_owners"]
+    def test_product_code_supplies_missing_part_no_without_learning_from_it(self):
+        keys = ["no_part", "has_part", "unmapped", "unknown_code", "two_owners"]
         records = {key: {"label_crop": f"{key}.png"} for key in keys}
         product = {"no_part": ["6901443456970", "0886598343916"], "has_part": ["6901443456970"],
-                   "unknown_code": ["6901443400001"], "two_owners": ["6901443456970", "6901443479078"]}
+                   "unmapped": ["6901443479078"], "unknown_code": ["6901443400001"],
+                   "two_owners": ["6901443456970", "6901443479078"]}
         part_no_by_key = {"has_part": "50087289"}
         part_no_src_by_key = {"has_part": "part_no_ocr"}
-        miss = {"no_part", "unknown_code", "two_owners"}
+        miss = {"no_part", "unmapped", "unknown_code", "two_owners"}
         owners = {"6901443456970": {"50087289": 49}, "0886598343916": {"50087289": 50},
                   "6901443479078": {"98013170": 5}}
-        found = {}
         with mock.patch.object(pipeline, "read_label_codes",
-                               lambda path, thorough=False: LabelCodes(products=product[path[:-4]])),                 mock.patch.object(pipeline, "load_product_owners", return_value=owners):
+                               lambda path, thorough=False: LabelCodes(products=product[path[:-4]])),                 mock.patch.object(pipeline, "load_product_owners", return_value=owners),                 mock.patch.object(pipeline, "get_part_no_model_map", return_value={"50087289": "AP162E"}):
             observations = pipeline._cross_check_with_label_codes(
                 keys, records, {}, {}, part_no_by_key, part_no_src_by_key, [], {}, miss,
-                product_part_nos=found,
             )
-        self.assertEqual(found, {"no_part": "50087289"})
-        # Only a last-resort note: the label PartNo state and learning are untouched.
-        self.assertEqual(part_no_by_key, {"has_part": "50087289"})
-        self.assertEqual(miss, {"no_part", "unknown_code", "two_owners"})
+        self.assertEqual(part_no_by_key, {"has_part": "50087289", "no_part": "50087289"})
+        self.assertEqual(part_no_src_by_key["no_part"], "product_code")
+        self.assertEqual(part_no_src_by_key["has_part"], "part_no_ocr")
+        # A PartNo the model map does not know, an unseen code, or codes naming
+        # two PartNos are left alone; EAN-derived PartNos are never learned.
+        self.assertEqual(miss, {"unmapped", "unknown_code", "two_owners"})
         self.assertEqual(observations, [])
 
     def test_qr_first_takes_sn_and_part_no_from_a_trusted_label_qr(self):

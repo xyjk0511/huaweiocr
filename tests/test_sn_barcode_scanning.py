@@ -1599,7 +1599,7 @@ class Scan2BarcodeAccountingTest(unittest.TestCase):
         self.assertEqual(raw, "[PART_NO_OCR_MODEL] AP162E")
         self.assertEqual(source, "part_no_ocr_model")
 
-    def test_main_uses_part_no_ocr_after_part_no_barcode_miss(self):
+    def test_main_uses_part_no_ocr_last_after_part_no_barcode_miss(self):
         scan2 = _import_scan2()
 
         with tempfile.TemporaryDirectory() as root:
@@ -1662,11 +1662,12 @@ class Scan2BarcodeAccountingTest(unittest.TestCase):
         self.assertEqual(row["part_no"], "50087144")
         self.assertEqual(row["model_src"], "part_no_ocr")
         self.assertEqual([call.kwargs["use_ocr"] for call in part_no_scan.call_args_list], [False, True])
-        delayed_crop.assert_not_called()
+        # PartNo OCR is the last model source: the model crop is tried first.
+        delayed_crop.assert_called_once()
         model_barcode.assert_not_called()
         model_ocr.assert_not_called()
 
-    def test_main_uses_same_label_model_crop_when_part_no_ocr_fails(self):
+    def test_main_uses_same_label_model_crop_before_part_no_ocr(self):
         scan2 = _import_scan2()
 
         with tempfile.TemporaryDirectory() as root:
@@ -1749,7 +1750,8 @@ class Scan2BarcodeAccountingTest(unittest.TestCase):
         self.assertEqual(stats["model_ocr_recoveries"], 1)
         self.assertEqual(row["model"], "AP162E")
         self.assertEqual(row["model_src"], "ocr_file")
-        self.assertEqual([call.kwargs["use_ocr"] for call in part_no_scan.call_args_list], [False, True, True])
+        # Model OCR succeeded, so the slower PartNo OCR never runs.
+        self.assertEqual([call.kwargs["use_ocr"] for call in part_no_scan.call_args_list], [False, False])
         delayed_crop.assert_called_once()
         model_barcode.assert_called_once_with(model_path, label_id=label_id)
         model_ocr.assert_called_once_with(
