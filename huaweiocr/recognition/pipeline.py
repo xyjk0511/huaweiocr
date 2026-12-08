@@ -53,7 +53,7 @@ from huaweiocr.core.extract import (
     filter_sn_lines,  # noqa: F401  (kept as scan2 module attribute for back-compat)
     normalize_model,
 )
-from huaweiocr.barcode.sn_rules import commit_sn_observations, reload_sn_rules
+from huaweiocr.barcode.sn_rules import commit_sn_observations, infer_standard_sn_family, reload_sn_rules
 from huaweiocr.core.model_learning import commit_model_observations
 from huaweiocr.barcode.label_codes import read_label_codes
 from huaweiocr.barcode.sn import DecoderResult as _DecoderResult, SnBarcodeReport as _SnBarcodeReport
@@ -2292,7 +2292,20 @@ def _unknown_sn_candidate_from_barcode_report(barcode_report) -> str:
             continue
         candidates.extend(_extract_unknown_sn_candidates(getattr(result, "raw_text", "")))
     unique = list(dict.fromkeys(candidates))
-    return unique[0] if len(unique) == 1 else ""
+    if len(unique) == 1:
+        return unique[0]
+    # A label-wide scan also decodes the QR fields, the model barcode and the
+    # MAC.  Keep only values shaped like a Huawei 20-char SN ("21" + PartNo +
+    # marker + suffix); the QR "S" field prefix is dropped so it matches the
+    # SN barcode.  AR180Pro 2026-12: SSA marker hid behind these extra codes.
+    shaped = []
+    for candidate in unique:
+        if candidate.startswith("S") and infer_standard_sn_family(candidate[1:]):
+            shaped.append(candidate[1:])
+        elif infer_standard_sn_family(candidate):
+            shaped.append(candidate)
+    shaped = list(dict.fromkeys(shaped))
+    return shaped[0] if len(shaped) == 1 else ""
 
 
 def _unknown_sn_consensus(barcode_report, *texts: str) -> str:

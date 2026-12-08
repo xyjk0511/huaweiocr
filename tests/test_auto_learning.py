@@ -119,6 +119,44 @@ class SnRuleLearningTest(unittest.TestCase):
         self.assertEqual(source, "barcode_ocr_consensus")
         self.assertEqual(result_meta["sn_learning_candidate"], value)
 
+    def test_label_wide_extra_codes_do_not_block_unknown_sn_consensus(self):
+        # AR180Pro 2026-12: the label scan also decodes the QR, the model
+        # barcode and the MAC next to the SN barcode.
+        value = "21500108452TC1500363"
+        raws = [
+            value,
+            f"[)>\x1e06\x1d1P50010843\x1d18VLEHWT\x1dS{value}\x1e\x04",
+            "AR180Pro",
+            "BCC4272C4340",
+            "6901443468966",
+        ]
+        report = sn_barcode.SnBarcodeReport(
+            status="parse_failure",
+            attempts=len(raws),
+            decoded_count=len(raws),
+            results=[sn_barcode.DecoderResult("zxingcpp", raw, "label", "label.0") for raw in raws],
+        )
+        meta = report.to_meta()
+        meta["ocr_text_found"] = False
+        with mock.patch.object(scan2, "load_for_ocr_color", return_value=object()):
+            with mock.patch.object(
+                scan2,
+                "ocr_text_with_details",
+                return_value=(f"S/N: {value}\nMAC", f"S/N:{value}MAC", []),
+            ):
+                sn, _raw, source, result_meta = scan2.recognize_sn_ocr_after_barcode(
+                    "sn.png", barcode_report=report, meta=meta
+                )
+        self.assertEqual(sn, value)
+        self.assertEqual(source, "barcode_ocr_consensus")
+        self.assertEqual(result_meta["sn_learning_candidate"], value)
+
+        # Two different SN-shaped values stay ambiguous.
+        report.results.append(
+            sn_barcode.DecoderResult("zxingcpp", "21500108452TC1500999", "label", "label.1")
+        )
+        self.assertEqual(scan2._unknown_sn_candidate_from_barcode_report(report), "")
+
     def test_main_promotes_two_source_sn_family_after_rows_are_emitted(self):
         stage2 = os.path.join(self.temp_dir.name, "stage2_fields")
         model_dir = os.path.join(stage2, "model")
