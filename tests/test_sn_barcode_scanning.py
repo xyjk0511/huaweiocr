@@ -492,6 +492,22 @@ class SnBarcodeSelectionTest(unittest.TestCase):
             "",
         )
 
+    def test_ss_series_accepts_letter_after_ss_marker(self):
+        # AR180Pro boxes shipped 2026-12 carry 21500108432SSA500014: the
+        # character after SS is a letter, not a digit.
+        sn = "21500108432SSA500014"
+        self.assertEqual(sn_barcode.extract_sn_from_payload(sn), sn)
+        self.assertEqual(
+            sn_barcode.extract_sn_from_payload(
+                "[)>\x1e06\x1d1P50010843\x1d18VLEHWT\x1dS21500108432SSA500014\x1e\x04"
+            ),
+            sn,
+        )
+        from huaweiocr.core.extract import extract_sn_from_text
+        self.assertEqual(extract_sn_from_text("S/N: 21500108432SSA500014 MAC"), sn)
+        # The SS family stays bound to the 50010843 prefix.
+        self.assertEqual(sn_barcode.extract_sn_from_payload("21500772777SSA049560"), "")
+
     def test_agqa_series_payload_is_accepted_by_sn_rules(self):
         self.assertEqual(
             sn_barcode.extract_sn_from_payload("2150087144AGQA001288"),

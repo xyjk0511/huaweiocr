@@ -27,7 +27,7 @@ except Exception:  # pragma: no cover
 SN20_PREFIX_PATTERN = r"21[0-9]{8,9}"
 SN20_BODY_PATTERN = (
     rf"(?:{SN20_PREFIX_PATTERN}(?:ER[A-Z]?|LDR[A-Z]?|LDS[A-Z]?|SRA|AGQ[A-Z])[0-9]{{6,7}}"
-    rf"|215001084(?:32|52)SS[0-9]{{7}})"
+    rf"|215001084(?:32|52)SS[0-9A-Z][0-9]{{6}})"
 )
 SN12_BODY_PATTERN = r"4E[0-9]{2}(?:[0-9]{8}|[A-Z][0-9]{7})"
 SN20_RE = re.compile(rf"({SN20_BODY_PATTERN})")

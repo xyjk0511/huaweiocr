@@ -145,7 +145,7 @@ SN_OCR_BOUNDED_RES = (
     # LDS + letter + 6 digits: AP162E labels reprinted 2026-11 (2150087289LDSB800164).
     re.compile(r"(21[0-9]{8,9}(?:ER[A-Z]?|AGQ[A-Z]|LDS[A-Z])[0-9]{6})(?![0-9A-Z])"),
     re.compile(r"(21[0-9]{8,9}(?:LDR[A-Z]?|LDS|SRA)[0-9]{7})(?![0-9A-Z])"),
-    re.compile(r"(215001084(?:32|52)SS[0-9]{7})(?![0-9A-Z])"),
+    re.compile(r"(215001084(?:32|52)SS[0-9A-Z][0-9]{6})(?![0-9A-Z])"),
     re.compile(r"(21[0-9]{8,9}ES[0-9A-Z]{7})(?![0-9A-Z])"),
     re.compile(rf"({SN12_BODY_PATTERN})(?![0-9A-Z])"),
 )
